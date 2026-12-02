@@ -14,6 +14,7 @@ import CalendarPage from '@/features/calendar/CalendarPage';
 import TeamPage from '@/features/team/TeamPage';
 import ProfilePage from '@/features/profile/ProfilePage';
 import NotificationsPage from '@/features/notifications/NotificationsPage';
+import InfoPage from '@/features/info/InfoPage';
 
 const AdminRoutes = lazy(() => import('@/features/admin/AdminRoutes'));
 const ApprovalPage = lazy(() => import('@/features/admin/ApprovalPage'));
@@ -46,6 +47,7 @@ export function App() {
             <Route path="team" element={<TeamPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="informacion" element={<InfoPage />} />
           </Route>
           <Route element={<RequireAuth admin />}>
             <Route path="peticiones" element={<InboxPage />} />

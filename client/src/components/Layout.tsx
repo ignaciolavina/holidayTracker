@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, Home, Inbox, LogOut, Menu, Moon, Settings2, ShieldCheck, Sun, User, Users, X, Plane } from 'lucide-react';
+import { Bell, CalendarDays, Home, Inbox, Info, LogOut, Menu, Moon, Settings2, ShieldCheck, Sun, User, Users, X, Plane } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useInbox } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
@@ -17,6 +17,7 @@ const NAV: Array<{ to: string; label: string; icon: typeof Home; end?: boolean; 
   { to: '/calendar', label: 'Mi calendario', icon: CalendarDays, id: 'calendar' },
   { to: '/team', label: 'Equipo', icon: Users, id: 'team' },
   { to: '/notifications', label: 'Notificaciones', icon: Bell, id: 'notifications' },
+  { to: '/informacion', label: 'Información', icon: Info, id: 'info' },
   { to: '/profile', label: 'Perfil', icon: Settings2, id: 'profile' },
 ];
 
