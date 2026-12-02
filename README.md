@@ -1,8 +1,10 @@
-# holidayTracker
+# b-HolidayTracker
 
 Aplicación interna para gestionar las vacaciones de un equipo de Madrid. Solo cubre vacaciones y el día de cumpleaños; no incluye bajas, permisos retribuidos ni asuntos propios.
 
 Funcionalidades principales: solicitud y aprobación de vacaciones por el manager, saldo por bolsas (año en curso, arrastrados y cumpleaños), calendario de equipo, festivos de Madrid, notificaciones por email y auditoría de acciones sensibles.
+
+Cada persona solo ve las vacaciones suyas y las de quien cuelga de ella en el organigrama; quien tiene equipo a su cargo tiene además la vista **Peticiones** con las solicitudes pendientes de su equipo.
 
 ## Stack
 
