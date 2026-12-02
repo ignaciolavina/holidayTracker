@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { APPROVAL_POLICIES, BIRTHDAY_WINDOW_MODES, TEAM_VISIBILITY, daysToUnits, settingsPatchSchema, unitsToDays, type Settings } from '@ht/shared';
+import { APPROVAL_POLICIES, BIRTHDAY_WINDOW_MODES, daysToUnits, settingsPatchSchema, unitsToDays, type Settings } from '@ht/shared';
 import { api } from '@/lib/api';
 import { useSettings } from '@/lib/queries';
 import { Button } from '@/components/ui/button';
@@ -112,11 +112,6 @@ export function SettingsPage() {
         </Select>
       </Field>
       <Field label="Horas hasta escalar" htmlFor="s-esc"><Input id="s-esc" type="number" min={1} value={f.escalationHours} onChange={(e) => set('escalationHours', e.target.value)} /></Field>
-      <Field label="Visibilidad del equipo" htmlFor="s-vis">
-        <Select id="s-vis" value={f.teamVisibility} onChange={(e) => set('teamVisibility', e.target.value as Form['teamVisibility'])}>
-          {TEAM_VISIBILITY.map((v) => <option key={v} value={v}>{v === 'company' ? 'Toda la empresa' : 'Solo mi rama'}</option>)}
-        </Select>
-      </Field>
       <Field label="Umbral de personas fuera" htmlFor="s-thr" hint="Se resalta el día a partir de este número"><Input id="s-thr" type="number" min={1} value={f.teamOutThreshold} onChange={(e) => set('teamOutThreshold', e.target.value)} /></Field>
       <fieldset className="space-y-2 rounded-md border p-3 sm:col-span-2">
         <legend className="px-1 text-sm font-medium">Día de cumpleaños</legend>

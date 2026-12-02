@@ -11,7 +11,7 @@ export function AuthShell({ title, description, children }: { title: string; des
         <div className="mb-6 flex flex-col items-center gap-3 text-white">
           <span className="brand-mark h-12 w-12 rounded-xl"><CalendarDays className="h-7 w-7" aria-hidden /></span>
           <div className="text-center leading-tight">
-            <div className="text-2xl font-semibold">holidayTracker</div>
+            <div className="text-2xl font-semibold">b-HolidayTracker</div>
             <div className="text-xs font-medium uppercase tracking-[0.22em] text-white/70">Bemycar</div>
           </div>
         </div>

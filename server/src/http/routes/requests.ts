@@ -29,6 +29,7 @@ export function requestRoutes(): Router {
     return dto;
   });
   route(r, base, 'get', '/', 'auth', async (req) => requests.listRequests(actorOf(req), parse(requestListQuery, req.query)));
+  route(r, base, 'get', '/inbox', 'admin', async (req) => requests.inboxForManager(actorOf(req)));
   route(r, base, 'get', '/:id', 'auth', async (req) => requests.getRequestDto(actorOf(req), idParam(req)));
   route(r, base, 'post', '/:id/cancel', 'auth', async (req) =>
     requests.cancelRequest(actorOf(req), idParam(req), parse(cancelSchema, req.body).reason),

@@ -32,7 +32,7 @@ import {
 import { ensureBirthdayAllowance, ensureYearOpen, entitlementFor, isYearOpen, syncAllEntitlements } from './balance/entitlement';
 import { insertLedger, lockUserYears } from './balance/ledger';
 import { allocationOf, getBalance, type StoredRequest } from './balance/state';
-import { outTodaySet, userSummary } from './calendar';
+import { outTodaySet, userSummary, visibleIdsFor } from './calendar';
 
 /** Usuarios, invitaciones y árbol (SPEC-03 / SPEC-04). */
 
@@ -52,8 +52,11 @@ function detail(u: UserLean, reports: number): UserDetail {
 
 export async function listUsers(actor: Actor): Promise<UserSummary[] | UserDetail[]> {
   const users = await User.find({}).sort({ name: 1 }).lean();
-  if (actor.role !== 'admin') return users.filter((u) => u.status !== 'invited').map(userSummary);
   const tree = await loadTree();
+  if (actor.role !== 'admin') {
+    const visible = new Set(visibleIdsFor(actor.id!, tree));
+    return users.filter((u) => u.status !== 'invited' && visible.has(String(u._id))).map(userSummary);
+  }
   return users.map((u) => detail(u, directReportsOf(String(u._id), tree).length));
 }
 
@@ -88,10 +91,10 @@ async function sendInvitationMail(to: string, name: string, token: string, invit
   await enqueueMail(
     to,
     layout({
-      subject: 'Te han invitado a holidayTracker',
+      subject: 'Te han invitado a b-HolidayTracker',
       greeting: `¡Hola, ${name.split(' ')[0]}!`,
       paragraphs: [
-        `${inviterName} te ha invitado a holidayTracker, la app donde gestionamos las vacaciones del equipo.`,
+        `${inviterName} te ha invitado a b-HolidayTracker, la app donde gestionamos las vacaciones del equipo.`,
         'Para entrar, elige tu contraseña desde este enlace. Caduca en 7 días.',
       ],
       cta: { label: 'Aceptar invitación', path: `/invite?token=${token}` },
@@ -494,8 +497,12 @@ export async function getSettlement(id: string): Promise<SettlementDto> {
 // ───────── organigrama ─────────
 
 export async function orgTree(actor: Actor): Promise<OrgNode[]> {
-  const users = await User.find({ status: { $ne: 'invited' } }).sort({ name: 1 }).lean();
   const tree = await loadTree();
+  // Los admins ven el organigrama completo; el resto, solo lo que puede ver en el calendario de equipo.
+  const visible = actor.role === 'admin' ? null : visibleIdsFor(actor.id!, tree);
+  const users = await User.find({ status: { $ne: 'invited' }, ...(visible ? { _id: { $in: visible } } : {}) })
+    .sort({ name: 1 })
+    .lean();
   const out = await outTodaySet();
   const year = yearOf(clock.today());
   const nodes: OrgNode[] = [];

@@ -54,7 +54,7 @@ export default function InvitePage() {
   }
 
   return (
-    <AuthShell title="Aceptar invitación" description="Crea tu contraseña para empezar a usar holidayTracker.">
+    <AuthShell title="Aceptar invitación" description="Crea tu contraseña para empezar a usar b-HolidayTracker.">
       {!token || info.isError ? (
         <Alert variant="destructive" data-testid="invite-invalid">
           {info.error instanceof Error ? info.error.message : 'El enlace de invitación no es válido o ha caducado.'}{' '}

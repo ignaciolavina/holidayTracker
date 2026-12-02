@@ -142,7 +142,7 @@ export function adminRoutes(): Router {
     const actor = actorOf(req);
     const pending = await pendingForAdmin(actor);
     const today = clock.today();
-    const out = await whoIsOut(actor, today, today);
+    const out = await whoIsOut(actor, today, today, { all: true });
     const holidays = await holidaysMissingForNextYear();
     const { items: recentSensitive } = await queryAudit({ sensitive: '1', page: 1, pageSize: 10 });
     const alerts: AdminOverviewDto['alerts'] = [];

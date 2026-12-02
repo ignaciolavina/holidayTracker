@@ -20,7 +20,7 @@ import { clock } from '../lib/clock';
 import { forbidden, notFound } from '../lib/errors';
 import type { Actor } from './actor';
 import { getSettings } from './settings';
-import { descendantsOf, loadTree } from './tree';
+import { descendantsOf, directReportsOf, loadTree } from './tree';
 import { dtoContext, toRequestDto } from './requests';
 import { allocationOf, type StoredRequest } from './balance/state';
 import { holidayDto } from './holidays/dto';
@@ -95,15 +95,27 @@ export async function userCalendar(actor: Actor, userId: string, year: number): 
   };
 }
 
-/** Usuarios visibles para el actor según la configuración de visibilidad. */
-async function visibleUserIds(actor: Actor): Promise<string[] | null> {
-  const settings = await getSettings();
-  if (settings.teamVisibility === 'company' || actor.role === 'admin') return null;
-  const tree = await loadTree();
-  // rama: desde el manager del actor hacia abajo
-  const me = tree.get(actor.id!);
-  const root = me?.managerId ? String(me.managerId) : actor.id!;
-  return [root, ...descendantsOf(root, tree)];
+/**
+ * Personas que el actor puede ver en las vistas de equipo: él mismo, todo lo que cuelga de él en el árbol y,
+ * si no tiene equipo a su cargo, sus compañeros (mismo manager). Nunca a sus superiores ni a otros equipos.
+ */
+export function visibleIdsFor(actorId: string, tree: Awaited<ReturnType<typeof loadTree>>): string[] {
+  const me = tree.get(actorId);
+  const below = descendantsOf(actorId, tree);
+  const hasTeam = directReportsOf(actorId, tree).length > 0;
+  const peers =
+    !hasTeam && me?.managerId
+      ? [...tree.entries()]
+          .filter(([id, u]) => id !== actorId && u.managerId && String(u.managerId) === String(me.managerId))
+          .map(([id]) => id)
+      : [];
+  return [...new Set([actorId, ...below, ...peers])];
+}
+
+/** Usuarios visibles para el actor. `all` (solo admins, panel de administración) devuelve null = todos. */
+async function visibleUserIds(actor: Actor, opts: { all?: boolean } = {}): Promise<string[] | null> {
+  if (opts.all && actor.role === 'admin') return null;
+  return visibleIdsFor(actor.id!, await loadTree());
 }
 
 export async function teamCalendar(
@@ -116,6 +128,16 @@ export async function teamCalendar(
   const settings = await getSettings();
   const tree = await loadTree();
   let ids: string[] | null = await visibleUserIds(actor);
+  const visibleSet = ids ? new Set(ids) : null;
+  const isVisible = (id: string) => !visibleSet || visibleSet.has(id);
+  const managerIds = new Set(
+    [...tree.entries()]
+      .filter(([id, u]) => u.managerId && u.status !== 'disabled' && isVisible(id) && isVisible(String(u.managerId)))
+      .map(([, u]) => String(u.managerId)),
+  );
+  const managers = (await User.find({ _id: { $in: [...managerIds] }, status: { $ne: 'disabled' } }).select('name').sort({ name: 1 }).lean()).map(
+    (u) => ({ id: String(u._id), name: u.name }),
+  );
   if (q.scope === 'branch') {
     const me = tree.get(actor.id!);
     const root = me?.managerId ? String(me.managerId) : actor.id!;
@@ -151,6 +173,7 @@ export async function teamCalendar(
     absences,
     totals,
     threshold: settings.teamOutThreshold,
+    managers,
   };
 }
 
@@ -177,10 +200,10 @@ export function userSummary(u: {
 }
 
 /** Quién está fuera entre dos fechas (por defecto hoy y los próximos 6 días). */
-export async function whoIsOut(actor: Actor, from?: ISODate, to?: ISODate): Promise<OutDto> {
+export async function whoIsOut(actor: Actor, from?: ISODate, to?: ISODate, opts: { all?: boolean } = {}): Promise<OutDto> {
   const f = from ?? clock.today();
   const t = to ?? addDays(f, 6);
-  const ids = await visibleUserIds(actor);
+  const ids = await visibleUserIds(actor, opts);
   const reqs = await requestsInRange(ids, f, t);
   const users = new Map(
     (await User.find(ids ? { _id: { $in: ids } } : {}).select('name avatarUrl').lean()).map((u) => [

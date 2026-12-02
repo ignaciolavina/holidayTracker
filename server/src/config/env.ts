@@ -27,7 +27,7 @@ export const env = {
   corsOrigin: process.env.CORS_ORIGIN ?? '',
   cookieSecure: bool(process.env.COOKIE_SECURE, isProd),
   mailTransport: (process.env.MAIL_TRANSPORT ?? 'console') as 'console' | 'smtp' | 'resend',
-  mailFrom: process.env.MAIL_FROM ?? 'holidayTracker <no-reply@holidaytracker.local>',
+  mailFrom: process.env.MAIL_FROM ?? 'b-HolidayTracker <no-reply@holidaytracker.local>',
   smtp: {
     host: process.env.SMTP_HOST ?? '',
     port: Number(process.env.SMTP_PORT ?? 587),

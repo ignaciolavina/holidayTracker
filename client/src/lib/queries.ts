@@ -6,6 +6,7 @@ import type {
   OrgNode,
   OutDto,
   RequestInput,
+  RequestInboxDto,
   RequestPreview,
   Settings,
   TeamCalendarDto,
@@ -45,6 +46,15 @@ export const useSettings = () =>
 
 export const useUsers = (enabled = true) =>
   useQuery({ queryKey: ['users'], enabled, queryFn: () => api.get<UserSummary[]>('/users'), staleTime: 5 * 60_000 });
+
+/** Bandeja de Peticiones (solo admins). La clave cuelga de ['admin'] para refrescarse al aprobar o rechazar. */
+export const useInbox = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['admin', 'inbox'],
+    enabled,
+    queryFn: () => api.get<RequestInboxDto>('/requests/inbox'),
+    refetchInterval: 60_000,
+  });
 
 export const useOrgTree = () => useQuery({ queryKey: ['org'], queryFn: () => api.get<OrgNode[]>('/org/tree'), staleTime: 5 * 60_000 });
 

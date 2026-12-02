@@ -289,6 +289,8 @@ export interface TeamCalendarDto {
   absences: CalendarAbsence[];
   totals: Array<{ date: string; count: number }>;
   threshold: number;
+  /** Managers visibles para el actor (personas que puede ver y que tienen a alguien visible por debajo). */
+  managers: Array<{ id: string; name: string }>;
 }
 
 export interface OutDto {
@@ -335,6 +337,12 @@ export interface JobRunDto {
   finishedAt: string | null;
   result: unknown;
   error: string | null;
+}
+
+/** Bandeja de "Peticiones": pendientes de la gente que cuelga de mí en el árbol. */
+export interface RequestInboxDto {
+  hasTeam: boolean;
+  pending: VacationRequestDto[];
 }
 
 export interface AdminOverviewDto {

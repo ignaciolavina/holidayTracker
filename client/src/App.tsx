@@ -17,6 +17,7 @@ import NotificationsPage from '@/features/notifications/NotificationsPage';
 
 const AdminRoutes = lazy(() => import('@/features/admin/AdminRoutes'));
 const ApprovalPage = lazy(() => import('@/features/admin/ApprovalPage'));
+const InboxPage = lazy(() => import('@/features/inbox/InboxPage'));
 
 function RequireAuth({ admin = false }: { admin?: boolean }) {
   const { user, loading } = useAuth();
@@ -47,6 +48,7 @@ export function App() {
             <Route path="notifications" element={<NotificationsPage />} />
           </Route>
           <Route element={<RequireAuth admin />}>
+            <Route path="peticiones" element={<InboxPage />} />
             <Route path="admin/*" element={<AdminRoutes />} />
             <Route path="approvals/:id" element={<ApprovalPage />} />
           </Route>

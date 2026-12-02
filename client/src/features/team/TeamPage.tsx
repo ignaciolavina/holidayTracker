@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { monthOf, yearOf, type CalendarAbsence } from '@ht/shared';
-import { useOrgTree, useTeamCalendar } from '@/lib/queries';
+import { useTeamCalendar } from '@/lib/queries';
 import { today } from '@/lib/today';
 import { MONTH_NAMES, PERIOD_LABEL, STATUS_LABEL, cap, fmtDateLong, KIND_LABEL } from '@/lib/format';
 import { Button } from '@/components/ui/button';
@@ -37,13 +37,16 @@ export default function TeamPage() {
   const now = today();
   const [year, setYear] = useState(yearOf(now));
   const [month, setMonth] = useState(monthOf(now));
-  const [scope, setScope] = useState<'all' | 'branch' | 'manager'>('all');
+  const [scope, setScope] = useState<'all' | 'manager'>('all');
   const [managerId, setManagerId] = useState('');
-  const org = useOrgTree();
-  const managers = (org.data ?? []).filter((n) => n.directReports > 0);
+  const [managers, setManagers] = useState<Array<{ id: string; name: string }>>([]);
   const monthKey = `${year}-${String(month).padStart(2, '0')}`;
   const q = useTeamCalendar({ month: monthKey, scope, managerId: scope === 'manager' && managerId ? managerId : undefined });
   const data = q.data;
+  // La lista de managers se conserva entre cambios de ámbito (al filtrar por uno, el servidor solo devuelve su rama).
+  useEffect(() => {
+    if (q.data && scope === 'all') setManagers(q.data.managers);
+  }, [q.data, scope]);
 
   const byUserDate = useMemo(() => {
     const m = new Map<string, CalendarAbsence[]>();
@@ -63,12 +66,11 @@ export default function TeamPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Calendario de equipo" description="Quién está fuera cada día. No se muestran saldos ni comentarios." />
+      <PageHeader title="Calendario de equipo" description="Quién de tu equipo está fuera cada día. Solo ves a tu equipo y a quien cuelga de ti; no se muestran saldos ni comentarios." />
       <div className="flex flex-wrap items-center gap-2">
         <Select aria-label="Ámbito" value={scope} onChange={(e) => setScope(e.target.value as typeof scope)} className="w-52" data-testid="team-scope">
-          <option value="all">Todo el equipo</option>
-          <option value="branch">Mi rama</option>
-          <option value="manager">Reportes de un manager</option>
+          <option value="all">Todo mi equipo</option>
+          {managers.length > 0 && <option value="manager">Equipo de un manager</option>}
         </Select>
         {scope === 'manager' && (
           <Select aria-label="Manager" value={managerId} onChange={(e) => setManagerId(e.target.value)} className="w-56" data-testid="team-manager">
@@ -95,7 +97,7 @@ export default function TeamPage() {
 
       {q.isLoading && <Loading />}
       {q.isError && <Alert variant="destructive">No se ha podido cargar el calendario de equipo.</Alert>}
-      {scope === 'manager' && !managerId && <Alert variant="info">Elige un manager para ver a sus reportes.</Alert>}
+      {scope === 'manager' && !managerId && <Alert variant="info">Elige un manager para ver a su equipo.</Alert>}
 
       {data && (
         <div className="overflow-x-auto rounded-lg border" data-testid="team-table">

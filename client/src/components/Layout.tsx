@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, Home, LogOut, Menu, Moon, Settings2, ShieldCheck, Sun, User, Users, X, Plane } from 'lucide-react';
+import { Bell, CalendarDays, Home, Inbox, LogOut, Menu, Moon, Settings2, ShieldCheck, Sun, User, Users, X, Plane } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { useInbox } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -24,23 +25,33 @@ export function Layout() {
   const { theme, toggle } = useTheme();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const inbox = useInbox(user?.role === 'admin');
   if (!user) return null;
+  const showInbox = !!inbox.data?.hasTeam;
+  const inboxCount = inbox.data?.pending.length ?? 0;
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    cn('flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white', isActive && 'bg-white/15 text-white shadow-[inset_3px_0_0_0_#fff]');
+
+  const inboxLink = showInbox && (
+    <NavLink to="/peticiones" data-testid="nav-inbox" onClick={() => setOpen(false)} className={linkClass}>
+      <Inbox className="h-4 w-4" aria-hidden /> Peticiones
+      {inboxCount > 0 && (
+        <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[11px] font-bold leading-none text-brand" aria-label={`${inboxCount} pendientes`}>
+          {inboxCount}
+        </span>
+      )}
+    </NavLink>
+  );
 
   const links = (
     <nav aria-label="Principal" className="flex flex-col gap-1 p-3">
       {NAV.map(({ to, label, icon: Icon, end, id }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          data-testid={`nav-${id}`}
-          onClick={() => setOpen(false)}
-          className={({ isActive }) =>
-            cn('flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white', isActive && 'bg-white/15 text-white shadow-[inset_3px_0_0_0_#fff]')
-          }
-        >
-          <Icon className="h-4 w-4" aria-hidden /> {label}
-        </NavLink>
+        <span key={to} className="contents">
+          <NavLink to={to} end={end} data-testid={`nav-${id}`} onClick={() => setOpen(false)} className={linkClass}>
+            <Icon className="h-4 w-4" aria-hidden /> {label}
+          </NavLink>
+          {id === 'home' && inboxLink}
+        </span>
       ))}
       {user.role === 'admin' && (
         <NavLink
@@ -64,7 +75,7 @@ export function Layout() {
           <Link to="/" className="flex h-16 items-center gap-3 px-5">
             <span className="brand-mark"><CalendarDays className="h-5 w-5" aria-hidden /></span>
             <span className="leading-tight">
-              <span className="block text-base font-semibold">holidayTracker</span>
+              <span className="block text-base font-semibold">b-HolidayTracker</span>
               <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-white/60">Bemycar</span>
             </span>
           </Link>
@@ -79,7 +90,7 @@ export function Layout() {
               <div className="flex h-16 items-center justify-between px-4">
                 <span className="flex items-center gap-3">
                   <span className="brand-mark"><CalendarDays className="h-5 w-5" aria-hidden /></span>
-                  <span className="font-semibold">holidayTracker</span>
+                  <span className="font-semibold">b-HolidayTracker</span>
                 </span>
                 <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" aria-label="Cerrar" onClick={() => setOpen(false)}>
                   <X className="h-5 w-5" />
@@ -95,7 +106,7 @@ export function Layout() {
               <Menu className="h-5 w-5" />
             </Button>
             <span className="flex items-center gap-2 font-semibold text-brand md:hidden">
-              <CalendarDays className="h-5 w-5" aria-hidden /> holidayTracker
+              <CalendarDays className="h-5 w-5" aria-hidden /> b-HolidayTracker
             </span>
             <div className="flex-1" />
             <NotificationBell />

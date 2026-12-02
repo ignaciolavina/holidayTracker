@@ -15,7 +15,7 @@ async function main() {
   const candidates = [path.resolve(process.cwd(), 'client/dist'), path.resolve(process.cwd(), '../client/dist')];
   const staticDir = candidates.find((p) => existsSync(p));
   const app = createApp({ staticDir });
-  app.listen(env.port, () => logger.info(`holidayTracker escuchando en :${env.port}`));
+  app.listen(env.port, () => logger.info(`b-HolidayTracker escuchando en :${env.port}`));
   startScheduler();
   catchUp().catch((err) => logger.error('catch-up', err));
 }

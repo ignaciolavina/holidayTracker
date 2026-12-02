@@ -22,6 +22,7 @@ import {
   type PreviewMessage,
   type RequestPreview,
   type Settings,
+  type RequestInboxDto,
   type VacationRequestDto,
   type HalfDayPeriod,
   type RequestKind,
@@ -46,7 +47,7 @@ import {
   type StoredRequest,
 } from './balance/state';
 import { canApprove, hasPossibleApprover, assertNotSelf, assertAdmin } from './antiCheat/policies';
-import { escalationTargets, loadTree } from './tree';
+import { descendantsOf, directReportsOf, escalationTargets, loadTree } from './tree';
 import { notify } from './notifications';
 import { approvalLinkPath } from './approvalLinks';
 import { teamOverlap } from './calendar';
@@ -1113,6 +1114,22 @@ export async function listRequests(
   const docs = (await VacationRequest.find(filter).sort({ startDate: -1 }).lean()) as unknown as ReqLean[];
   const ctx = await dtoContext();
   return Promise.all(docs.map((d) => toRequestDto(actor, d, ctx)));
+}
+
+/**
+ * Bandeja de "Peticiones": solicitudes pendientes de la gente que cuelga del actor en el árbol (directos y por debajo).
+ * `hasTeam` indica si el actor tiene equipo a su cargo (decide si ve la sección en el menú).
+ */
+export async function inboxForManager(actor: Actor): Promise<RequestInboxDto> {
+  const tree = await loadTree();
+  const hasTeam = directReportsOf(actor.id!, tree).length > 0;
+  const team = descendantsOf(actor.id!, tree);
+  if (!hasTeam || !team.length) return { hasTeam, pending: [] };
+  const docs = (await VacationRequest.find({ status: 'PENDING', userId: { $in: team } })
+    .sort({ startDate: 1 })
+    .lean()) as unknown as ReqLean[];
+  const ctx = await dtoContext();
+  return { hasTeam, pending: await Promise.all(docs.map((d) => toRequestDto(actor, d, ctx))) };
 }
 
 /** Solicitudes pendientes visibles para un admin, separadas en "me tocan" y "otras". */

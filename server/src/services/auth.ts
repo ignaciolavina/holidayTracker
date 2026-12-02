@@ -188,7 +188,7 @@ export async function forgotPassword(email: string): Promise<void> {
       subject: 'Restablece tu contraseña',
       greeting: `¡Hola, ${user.name.split(' ')[0]}!`,
       paragraphs: [
-        'Hemos recibido una petición para restablecer tu contraseña de holidayTracker.',
+        'Hemos recibido una petición para restablecer tu contraseña de b-HolidayTracker.',
         'El enlace caduca en 1 hora y solo se puede usar una vez. Si no lo has pedido tú, ignora este correo.',
       ],
       cta: { label: 'Elegir nueva contraseña', path: `/reset?token=${token}` },
