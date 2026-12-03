@@ -46,7 +46,7 @@ export default function CalendarPage() {
   const title = isOther ? `Calendario de ${target?.name ?? 'usuario'}` : 'Mi calendario';
   return (
     <div className="space-y-4">
-      <PageHeader title={title} description={isOther ? 'Vista de solo lectura (administrador).' : 'Haz clic en un día o arrastra un rango en la vista mensual para solicitarlo.'} />
+      <PageHeader title={title} description={isOther ? 'Vista de solo lectura.' : 'Haz clic en un día o arrastra un rango en la vista mensual para solicitarlo.'} />
       <Tabs value={view} onValueChange={(v) => setView(v as 'year' | 'month')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList>

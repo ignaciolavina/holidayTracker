@@ -42,7 +42,7 @@ export function OrgPage() {
     walk(id);
     return out;
   };
-  const candidates = moving ? (q.data ?? []).filter((n) => n.id !== moving.id && n.status === 'active' && n.role === 'admin' && !descendants(moving.id).has(n.id)) : [];
+  const candidates = moving ? (q.data ?? []).filter((n) => n.id !== moving.id && n.status === 'active' && !descendants(moving.id).has(n.id)) : [];
   const nameOf = (id: string | null) => (id ? (byId.get(id)?.name ?? '—') : '—');
   const toggle = (id: string) => setCollapsed((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
@@ -107,7 +107,7 @@ export function OrgPage() {
             void qc.invalidateQueries({ queryKey: ['admin'] });
           }}
         >
-          <Field label="Nuevo manager (administrador activo)" htmlFor="reassign-manager">
+          <Field label="Nuevo manager (persona activa)" htmlFor="reassign-manager">
             <UserSelect id="reassign-manager" testId="reassign-manager" value={target} onChange={setTarget} users={candidates} allowNone />
           </Field>
         </DangerConfirmDialog>

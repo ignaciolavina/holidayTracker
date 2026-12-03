@@ -182,12 +182,11 @@ describe('invitaciones (SPEC-03)', () => {
     await expect(loginAs('nueva@test.local', 'contraseña-nueva-1')).resolves.toBeTruthy();
   });
 
-  it('el manager tiene que ser admin; sin ciclos; nadie es su propio manager', async () => {
+  it('el manager puede no ser admin; sin ciclos; nadie es su propio manager', async () => {
     const { root, employee, manager } = await standardOrg();
     const r = await loginAs(root.email);
-    const bad = await r.post('/api/invitations', { email: 'x@test.local', name: 'Xavi', role: 'user', managerId: String(employee._id), hireDate: '2026-03-02' });
-    expect(bad.status).toBe(422);
-    expect(bad.body.error.code).toBe('MANAGER_NOT_ADMIN');
+    const ok = await r.post('/api/invitations', { email: 'x@test.local', name: 'Xavi', role: 'user', managerId: String(employee._id), hireDate: '2026-03-02' });
+    expect(ok.status).toBeLessThan(300);
     const cycle = await r.patch(`/api/users/${manager._id}`, { managerId: String(manager._id), reason: 'test' });
     expect(cycle.body.error.code).toBe('MANAGER_SELF');
     // root bajo manager → ciclo
@@ -196,10 +195,10 @@ describe('invitaciones (SPEC-03)', () => {
     expect(c2.body.error.code).toBe('MANAGER_CYCLE');
   });
 
-  it('no se quita el admin ni se desactiva a quien tiene reportes directos', async () => {
+  it('se puede quitar el admin a quien tiene equipo, pero no desactivarle', async () => {
     const { root, manager } = await standardOrg();
     const r = await loginAs(root.email);
-    expect((await r.patch(`/api/users/${manager._id}`, { role: 'user', reason: 'test' })).body.error.code).toBe('HAS_DIRECT_REPORTS');
+    expect((await r.patch(`/api/users/${manager._id}`, { role: 'user', reason: 'test' })).status).toBe(200);
     expect((await r.post(`/api/users/${manager._id}/deactivate`, { leaveDate: '2026-03-02' })).body.error.code).toBe('HAS_DIRECT_REPORTS');
   });
 

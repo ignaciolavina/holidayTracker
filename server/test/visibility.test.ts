@@ -72,3 +72,40 @@ describe('bandeja de Peticiones', () => {
     expect((await e.get('/api/requests/inbox')).status).toBe(403);
   });
 });
+
+describe('manager que no es admin', () => {
+  it('ve a su equipo, tiene Peticiones y aprueba solo las de quien cuelga de él', async () => {
+    const { root, employee, peer, cal } = await org();
+    // Pablo pasa a ser manager (sin ser admin) de una nueva persona
+    const nuevo = await makeUser({ email: 'nuevo@test.local', name: 'Nuria Nueva', managerId: root._id, calendarId: cal._id, openYears: [2026] });
+    const r = await loginAs('root@test.local');
+    expect((await r.patch(`/api/users/${nuevo._id}`, { managerId: String(peer._id), reason: 'test' })).status).toBe(200);
+
+    const n = await loginAs('nuevo@test.local');
+    const mine = await n.post('/api/requests', { kind: 'VACATION', startDate: '2026-03-10', endDate: '2026-03-11' });
+    expect(mine.status).toBe(201);
+    const e = await loginAs('emp@test.local');
+    const other = await e.post('/api/requests', { kind: 'VACATION', startDate: '2026-03-12', endDate: '2026-03-12' });
+
+    const p = await loginAs('peer@test.local');
+    const team = await p.get('/api/calendar/team?month=2026-03');
+    expect(namesOf(team.body.users)).toEqual(['Nuria Nueva', 'Pablo Compañero']);
+
+    const inbox = (await p.get('/api/requests/inbox')).body;
+    expect(inbox.hasTeam).toBe(true);
+    expect(inbox.pending.map((x: { id: string }) => x.id)).toEqual([mine.body.id]);
+
+    // puede ver el saldo y el calendario de su equipo, no los de otros
+    expect((await p.get(`/api/balances/${nuevo._id}`)).status).toBe(200);
+    expect((await p.get(`/api/balances/${employee._id}`)).status).toBe(403);
+    expect((await p.get(`/api/calendar/user/${nuevo._id}`)).status).toBe(200);
+    expect((await p.get(`/api/requests/${other.body.id}`)).status).toBe(404);
+
+    // aprueba la de su equipo, no la de otro equipo, y no tiene panel de admin
+    expect((await p.post(`/api/requests/${other.body.id}/approve`, {})).status).toBe(403);
+    const ok = await p.post(`/api/requests/${mine.body.id}/approve`, {});
+    expect(ok.status).toBe(200);
+    expect(ok.body.status).toBe('APPROVED');
+    expect((await p.get('/api/admin/overview')).status).toBe(403);
+  });
+});

@@ -47,7 +47,7 @@ export const useSettings = () =>
 export const useUsers = (enabled = true) =>
   useQuery({ queryKey: ['users'], enabled, queryFn: () => api.get<UserSummary[]>('/users'), staleTime: 5 * 60_000 });
 
-/** Bandeja de Peticiones (solo admins). La clave cuelga de ['admin'] para refrescarse al aprobar o rechazar. */
+/** Bandeja de Peticiones (managers y admins con equipo). La clave cuelga de ['admin'] para refrescarse al aprobar o rechazar. */
 export const useInbox = (enabled: boolean) =>
   useQuery({
     queryKey: ['admin', 'inbox'],

@@ -16,7 +16,7 @@ export default function RequestDetailPage() {
   const req = useRequest(id);
   const r = req.data;
   // un admin que no es el solicitante va a la vista de aprobación
-  if (r && user && user.role === 'admin' && r.userId !== user.id) return <Navigate to={`/approvals/${r.id}`} replace />;
+  if (r && user && r.userId !== user.id) return <Navigate to={`/approvals/${r.id}`} replace />;
   return (
     <div className="space-y-4" data-testid="request-detail">
       <PageHeader

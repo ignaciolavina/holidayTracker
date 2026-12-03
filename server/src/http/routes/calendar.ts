@@ -11,7 +11,7 @@ export function calendarRoutes(): Router {
   route(r, base, 'get', '/me', 'auth', async (req) =>
     userCalendar(actorOf(req), actorOf(req).id!, yearParam(req.query.year, thisYear())),
   );
-  route(r, base, 'get', '/user/:userId', 'admin', async (req) =>
+  route(r, base, 'get', '/user/:userId', 'auth', async (req) =>
     userCalendar(actorOf(req), idParam(req, 'userId'), yearParam(req.query.year, thisYear())),
   );
   route(r, base, 'get', '/team', 'auth', async (req) => teamCalendar(actorOf(req), parse(teamCalendarQuery, req.query)));

@@ -336,9 +336,6 @@ export async function updateUser(actor: Actor, id: string, input: UpdateUserInpu
 
     if (input.role !== undefined && input.role !== u.role) {
       assertNotSelf(actor, id, 'cambiar el rol');
-      if (input.role === 'user' && directReportsOf(id, tree).length) {
-        throw unprocessable('HAS_DIRECT_REPORTS', 'Tiene personas a su cargo: reasígnalas antes de quitarle el rol de admin.');
-      }
       set.role = input.role;
       tree.get(id)!.role = input.role;
       await audit.log(actor, 'USER_ROLE_CHANGED', { type: 'user', id }, { role: u.role }, { role: input.role }, input.reason ?? null, session);

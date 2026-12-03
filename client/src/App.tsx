@@ -48,11 +48,11 @@ export function App() {
             <Route path="profile" element={<ProfilePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="informacion" element={<InfoPage />} />
+            <Route path="approvals/:id" element={<ApprovalPage />} />
+            <Route path="peticiones" element={<InboxPage />} />
           </Route>
           <Route element={<RequireAuth admin />}>
-            <Route path="peticiones" element={<InboxPage />} />
             <Route path="admin/*" element={<AdminRoutes />} />
-            <Route path="approvals/:id" element={<ApprovalPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

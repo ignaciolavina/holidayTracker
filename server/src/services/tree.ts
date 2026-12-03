@@ -30,6 +30,18 @@ export function ancestorsOf(userId: string, tree: Map<string, TreeUser>): string
   return out;
 }
 
+/** El actor puede consultar los datos de `userId` si es él mismo, admin o está por encima en el árbol. */
+export async function canSeeUserData(actor: { id: string | null; role: string }, userId: string): Promise<boolean> {
+  if (!actor.id) return false;
+  if (actor.role === 'admin' || actor.id === userId) return true;
+  return isAncestor(actor.id, userId, await loadTree());
+}
+
+/** ¿`managerId` está por encima de `userId` en el árbol (directo o en cualquier nivel)? */
+export function isAncestor(managerId: string, userId: string, tree: Map<string, TreeUser>): boolean {
+  return ancestorsOf(userId, tree).includes(managerId);
+}
+
 /** Todos los descendientes (rama) de un usuario. */
 export function descendantsOf(userId: string, tree: Map<string, TreeUser>): string[] {
   const children = new Map<string, string[]>();
@@ -68,15 +80,14 @@ export function rootAdmins(tree: Map<string, TreeUser>): string[] {
 }
 
 /**
- * Valida un cambio de manager: el manager existe, es admin y está activo; nadie es su propio manager;
- * no se crean ciclos.
+ * Valida un cambio de manager: el manager existe y está activo (puede ser admin o no); nadie es su propio
+ * manager; no se crean ciclos.
  */
 export function validateManagerChange(userId: string, managerId: string | null, tree: Map<string, TreeUser>): void {
   if (!managerId) return;
   if (managerId === userId) throw unprocessable('MANAGER_SELF', 'Nadie puede ser su propio manager.');
   const m = tree.get(managerId);
   if (!m) throw unprocessable('MANAGER_NOT_FOUND', 'El manager indicado no existe.');
-  if (m.role !== 'admin') throw unprocessable('MANAGER_NOT_ADMIN', 'El manager tiene que tener el rol de admin.');
   if (m.status === 'disabled') throw unprocessable('MANAGER_DISABLED', 'El manager indicado está desactivado.');
   // ciclo: el nuevo manager no puede estar por debajo del usuario
   if (descendantsOf(userId, tree).includes(managerId)) {

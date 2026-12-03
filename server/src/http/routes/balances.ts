@@ -4,6 +4,8 @@ import { actorOf, idParam, parse, route, yearParam } from '../route';
 import { getBalance } from '../../services/balance/state';
 import { adjustBalance, balancesCsv, listBalances, listLedger } from '../../services/balance/admin';
 import { clock } from '../../lib/clock';
+import { forbidden } from '../../lib/errors';
+import { canSeeUserData } from '../../services/tree';
 
 export function balanceRoutes(): Router {
   const r = Router();
@@ -17,9 +19,12 @@ export function balanceRoutes(): Router {
     res.send(balancesCsv(await listBalances(year)));
   });
   route(r, base, 'get', '/', 'admin', async (req) => listBalances(yearParam(req.query.year, thisYear())));
-  route(r, base, 'get', '/:userId', 'admin', async (req) =>
-    getBalance(idParam(req, 'userId'), yearParam(req.query.year, thisYear())),
-  );
+  // admins, y managers sobre quien cuelga de ellos (para decidir con el saldo delante)
+  route(r, base, 'get', '/:userId', 'auth', async (req) => {
+    const userId = idParam(req, 'userId');
+    if (!(await canSeeUserData(actorOf(req), userId))) throw forbidden('ADMIN_ONLY', 'Solo puedes ver el saldo de tu equipo.');
+    return getBalance(userId, yearParam(req.query.year, thisYear()));
+  });
   route(r, base, 'post', '/:userId/adjust', 'admin', async (req) =>
     adjustBalance(actorOf(req), idParam(req, 'userId'), parse(adjustmentSchema, req.body)),
   );

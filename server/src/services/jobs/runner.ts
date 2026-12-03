@@ -13,7 +13,7 @@ import { notify } from '../notifications';
 import { getSettings } from '../settings';
 import { escalateInTx, pendingForAdmin } from '../requests';
 import { processMailQueue } from '../mail/queue';
-import { loadTree, activeAdmins } from '../tree';
+import { loadTree, activeAdmins, directReportsOf } from '../tree';
 import { closeYear, expireCarryover, carryoverReminders } from './yearEnd';
 import { invalidateClosedCache } from '../holidays/dto';
 
@@ -212,21 +212,27 @@ async function pendingDigest(): Promise<{ sent: number }> {
   const tree = await loadTree();
   const cutoff = clock.now().getTime() - settings.escalationHours * 3600 * 1000;
   let sent = 0;
-  for (const adminId of activeAdmins(tree)) {
-    const { toApprove } = await pendingForAdmin({ id: adminId, role: 'admin' });
+  // admins y managers que no son admin (estos solo ven las de su equipo)
+  const managers = [...tree.entries()]
+    .filter(([id, u]) => u.role !== 'admin' && u.status === 'active' && directReportsOf(id, tree).length > 0)
+    .map(([id]) => ({ id, role: 'user' as const }));
+  const approvers = [...activeAdmins(tree).map((id) => ({ id, role: 'admin' as const })), ...managers];
+  for (const { id: adminId, role } of approvers) {
+    const { toApprove } = await pendingForAdmin({ id: adminId, role });
     const old = toApprove.filter((r) => new Date(r.createdAt).getTime() <= cutoff);
     if (!old.length) continue;
+    const path = role === 'admin' ? '/admin' : '/peticiones';
     await notify([adminId], {
       type: 'PENDING_DIGEST',
       title: `Tienes ${old.length} ${old.length === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'} de hace más de ${settings.escalationHours} h`,
       body: old.map((r) => `${r.userName}: ${r.startDate} → ${r.endDate}`).join(' · '),
-      link: '/admin',
+      link: path,
       inApp: false,
       dedupeKey: `digest:${clock.today()}`,
       email: {
         subject: `Solicitudes pendientes (${old.length})`,
         paragraphs: ['Estas solicitudes llevan tiempo esperando una decisión:', ...old.map((r) => `• ${r.userName}: del ${r.startDate} al ${r.endDate}`)],
-        cta: { label: 'Revisar pendientes', path: '/admin' },
+        cta: { label: 'Revisar pendientes', path },
       },
     });
     sent++;

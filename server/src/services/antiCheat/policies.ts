@@ -14,6 +14,7 @@ type Tree = Parameters<typeof ancestorsOf>[1];
  * - Nunca sus propias solicitudes.
  * - Política `any_admin` (por defecto, sección 0): cualquier admin.
  * - Política `chain` (SPEC-10 / decisión 6): solo ancestros; las de un admin raíz, cualquier otro admin raíz.
+ * - Un manager que no es admin puede aprobar las de quien cuelga de él (cualquier nivel), con cualquier política.
  */
 export function canApprove(
   actor: Actor,
@@ -21,12 +22,13 @@ export function canApprove(
   tree: Tree,
   policy: ApprovalPolicy = 'any_admin',
 ): boolean {
-  if (actor.role !== 'admin' || !actor.id) return false;
-  if (actor.id === requesterId) return false;
+  if (!actor.id || actor.id === requesterId) return false;
+  if (actor.role !== 'admin' && actor.role !== 'user') return false;
   const actorNode = tree.get(actor.id);
   if (actorNode && actorNode.status !== 'active') return false;
-  if (policy === 'any_admin') return true;
   const chain = ancestorsOf(requesterId, tree);
+  if (actor.role !== 'admin') return chain.includes(actor.id);
+  if (policy === 'any_admin') return true;
   if (chain.includes(actor.id)) return true;
   const requester = tree.get(requesterId);
   if (requester && !requester.managerId) return rootAdmins(tree).includes(actor.id);
@@ -36,8 +38,8 @@ export function canApprove(
 /** ¿Hay alguien distinto del solicitante que pueda aprobar? Si no, la solicitud se autoaprueba. */
 export function hasPossibleApprover(requesterId: string, tree: Tree, policy: ApprovalPolicy): boolean {
   for (const [id, u] of tree) {
-    if (id === requesterId || u.role !== 'admin' || u.status !== 'active') continue;
-    if (canApprove({ id, role: 'admin' }, requesterId, tree, policy)) return true;
+    if (id === requesterId || u.status !== 'active') continue;
+    if (canApprove({ id, role: u.role as 'admin' | 'user' }, requesterId, tree, policy)) return true;
   }
   return false;
 }

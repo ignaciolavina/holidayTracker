@@ -183,7 +183,7 @@ function InviteDialog({ users, onClose }: { users: UserDetail[]; onClose: () => 
   const qc = useQueryClient();
   const settings = useSettings();
   const calendars = useHolidayCalendars();
-  const admins = users.filter((u) => u.role === 'admin' && u.status === 'active');
+  const managerOptions = users.filter((u) => u.status === 'active');
   const [f, setF] = useState({ email: '', name: '', role: 'user', managerId: '', holidayCalendarId: '', hireDate: today(), annualDays: '', birthday: '' });
   const [err, setErr] = useState<unknown>(null);
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
@@ -229,7 +229,7 @@ function InviteDialog({ users, onClose }: { users: UserDetail[]; onClose: () => 
           <Field label="Nombre" htmlFor="inv-name" error={fieldErr.name}><Input id="inv-name" data-testid="invite-name" value={f.name} onChange={(e) => set('name', e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Rol" htmlFor="inv-role"><Select id="inv-role" data-testid="invite-role" value={f.role} onChange={(e) => set('role', e.target.value)}><option value="user">Usuario</option><option value="admin">Administrador</option></Select></Field>
-            <Field label="Manager" htmlFor="inv-manager" hint="Solo administradores activos"><UserSelect id="inv-manager" testId="invite-manager" value={f.managerId} onChange={(v) => set('managerId', v)} users={admins} allowNone /></Field>
+            <Field label="Manager" htmlFor="inv-manager" hint="Cualquier persona activa; no hace falta que sea admin"><UserSelect id="inv-manager" testId="invite-manager" value={f.managerId} onChange={(v) => set('managerId', v)} users={managerOptions} allowNone /></Field>
           </div>
           <Field label="Calendario de festivos" htmlFor="inv-cal">
             <Select id="inv-cal" data-testid="invite-calendar" value={f.holidayCalendarId || defaultCal} onChange={(e) => set('holidayCalendarId', e.target.value)}>
@@ -255,7 +255,7 @@ function InviteDialog({ users, onClose }: { users: UserDetail[]; onClose: () => 
 function EditUserDialog({ user, users, onClose }: { user: UserDetail; users: UserDetail[]; onClose: () => void }) {
   const qc = useQueryClient();
   const calendars = useHolidayCalendars();
-  const admins = users.filter((u) => u.role === 'admin' && u.status === 'active' && u.id !== user.id);
+  const managerOptions = users.filter((u) => u.status === 'active' && u.id !== user.id);
   const initial = useMemo(
     () => ({ name: user.name, role: user.role, managerId: user.managerId ?? '', holidayCalendarId: user.holidayCalendarId, hireDate: user.hireDate, annualDays: String(unitsToDays(user.annualUnits)), annualDaysFrom: today(), birthday: user.birthday ?? '', reason: '' }),
     [user],
@@ -312,7 +312,7 @@ function EditUserDialog({ user, users, onClose }: { user: UserDetail; users: Use
           <Field label="Nombre" htmlFor="ed-name" error={fieldErr.name}><Input id="ed-name" value={f.name} onChange={(e) => set('name', e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Rol" htmlFor="ed-role"><Select id="ed-role" data-testid="edit-role" value={f.role} onChange={(e) => set('role', e.target.value)}><option value="user">Usuario</option><option value="admin">Administrador</option></Select></Field>
-            <Field label="Manager" htmlFor="ed-manager"><UserSelect id="ed-manager" testId="edit-manager" value={f.managerId} onChange={(v) => set('managerId', v)} users={admins} allowNone /></Field>
+            <Field label="Manager" htmlFor="ed-manager"><UserSelect id="ed-manager" testId="edit-manager" value={f.managerId} onChange={(v) => set('managerId', v)} users={managerOptions} allowNone /></Field>
           </div>
           <Field label="Calendario de festivos" htmlFor="ed-cal"><Select id="ed-cal" value={f.holidayCalendarId} onChange={(e) => set('holidayCalendarId', e.target.value)}>{(calendars.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <div className="grid grid-cols-2 gap-3">

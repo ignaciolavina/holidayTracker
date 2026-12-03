@@ -11,7 +11,7 @@ import { DecisionButtons, Empty, RequestRow, Section } from '@/features/admin/co
  */
 export default function InboxPage() {
   const { user } = useAuth();
-  const q = useInbox(user?.role === 'admin');
+  const q = useInbox(!!user);
   if (q.isLoading) return <Loading />;
   if (q.isError || !q.data) return <Alert variant="destructive">No se han podido cargar las peticiones.</Alert>;
   if (!q.data.hasTeam) return <Navigate to="/" replace />;
@@ -54,13 +54,15 @@ export default function InboxPage() {
           </Section>
         </>
       )}
-      <p className="text-xs text-muted-foreground">
-        Aquí ves las de tu equipo. Las pendientes de toda la empresa siguen en{' '}
-        <Link to="/admin" className="font-medium text-primary hover:underline">
-          Administración → Resumen
-        </Link>
-        .
-      </p>
+      {user?.role === 'admin' && (
+        <p className="text-xs text-muted-foreground">
+          Aquí ves las de tu equipo. Las pendientes de toda la empresa siguen en{' '}
+          <Link to="/admin" className="font-medium text-primary hover:underline">
+            Administración → Resumen
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }

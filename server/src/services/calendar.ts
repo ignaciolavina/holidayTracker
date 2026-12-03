@@ -20,7 +20,7 @@ import { clock } from '../lib/clock';
 import { forbidden, notFound } from '../lib/errors';
 import type { Actor } from './actor';
 import { getSettings } from './settings';
-import { descendantsOf, directReportsOf, loadTree } from './tree';
+import { canSeeUserData, descendantsOf, directReportsOf, loadTree } from './tree';
 import { dtoContext, toRequestDto } from './requests';
 import { allocationOf, type StoredRequest } from './balance/state';
 import { holidayDto } from './holidays/dto';
@@ -68,7 +68,7 @@ async function requestsInRange(userIds: string[] | null, from: ISODate, to: ISOD
 }
 
 export async function userCalendar(actor: Actor, userId: string, year: number): Promise<UserCalendarDto> {
-  if (actor.id !== userId && actor.role !== 'admin') throw forbidden('ADMIN_ONLY', 'Solo puedes ver tu calendario.');
+  if (!(await canSeeUserData(actor, userId))) throw forbidden('ADMIN_ONLY', 'Solo puedes ver tu calendario o el de tu equipo.');
   const user = await User.findById(userId).lean();
   if (!user) throw notFound('Usuario no encontrado.');
   const from = startOfYear(year);

@@ -47,7 +47,7 @@ import {
   type StoredRequest,
 } from './balance/state';
 import { canApprove, hasPossibleApprover, assertNotSelf, assertAdmin } from './antiCheat/policies';
-import { descendantsOf, directReportsOf, escalationTargets, loadTree } from './tree';
+import { descendantsOf, directReportsOf, escalationTargets, isAncestor, loadTree } from './tree';
 import { notify } from './notifications';
 import { approvalLinkPath } from './approvalLinks';
 import { teamOverlap } from './calendar';
@@ -1050,7 +1050,8 @@ export async function toRequestDto(
   const owner = actor.id === userId;
   const notStarted = r.startDate > today;
   const approvable = r.status === 'PENDING' && canApprove(actor, userId, ctx.tree, ctx.settings.approvalPolicy);
-  const isAdminOrOwner = owner || actor.role === 'admin';
+  // el comentario, los motivos y las bolsas los ven el dueño, los admins y sus managers (cualquier nivel)
+  const isAdminOrOwner = owner || actor.role === 'admin' || (!!actor.id && isAncestor(actor.id, userId, ctx.tree));
   return {
     id: String(r._id),
     userId,
@@ -1095,8 +1096,10 @@ export async function dtoContext() {
 
 export async function getRequestDto(actor: Actor, id: string): Promise<VacationRequestDto> {
   const r = await loadRequest(id);
-  if (actor.role !== 'admin' && String(r.userId) !== actor.id) throw notFound('Solicitud no encontrada.');
-  return toRequestDto(actor, r, await dtoContext());
+  const ctx = await dtoContext();
+  const uid = String(r.userId);
+  if (actor.role !== 'admin' && uid !== actor.id && !isAncestor(actor.id!, uid, ctx.tree)) throw notFound('Solicitud no encontrada.');
+  return toRequestDto(actor, r, ctx);
 }
 
 export async function listRequests(

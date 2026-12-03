@@ -26,7 +26,7 @@ export function Layout() {
   const { theme, toggle } = useTheme();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const inbox = useInbox(user?.role === 'admin');
+  const inbox = useInbox(!!user);
   if (!user) return null;
   const showInbox = !!inbox.data?.hasTeam;
   const inboxCount = inbox.data?.pending.length ?? 0;

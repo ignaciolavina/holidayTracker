@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { yearOf, type BalanceDto } from '@ht/shared';
 import { api } from '@/lib/api';
 import { useRequest } from '@/lib/queries';
+import { useAuth } from '@/lib/auth';
 import { BUCKET_LABEL, KIND_LABEL, PERIOD_LABEL, REASON_LABEL, days, daysLabel, fmtDate, fmtDateLong, fmtDateTime, fmtRange } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +22,8 @@ export default function ApprovalPage() {
   const [sp] = useSearchParams();
   const token = sp.get('t');
   const [revokeOpen, setRevokeOpen] = useState(false);
+  const { user } = useAuth();
+  const back = user?.role === 'admin' ? { to: '/admin', label: 'Volver al panel', where: 'panel de administración' } : { to: '/peticiones', label: 'Volver a Peticiones', where: 'apartado Peticiones' };
 
   const link = useQuery({
     queryKey: ['approval-link', token],
@@ -46,7 +49,7 @@ export default function ApprovalPage() {
         description="Revisa los detalles antes de decidir."
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link to="/admin">Volver al panel</Link>
+            <Link to={back.to}>{back.label}</Link>
           </Button>
         }
       />
@@ -54,8 +57,8 @@ export default function ApprovalPage() {
       {linkBad && (
         <Alert variant="destructive" title="Enlace no válido" data-testid="approval-link-error">
           {link.error instanceof Error ? link.error.message : 'El enlace no corresponde a esta solicitud.'} Puedes buscar la solicitud en el{' '}
-          <Link to="/admin" className="font-medium underline">
-            panel de administración
+          <Link to={back.to} className="font-medium underline">
+            {back.where}
           </Link>
           .
         </Alert>
